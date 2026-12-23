@@ -36,11 +36,11 @@ public interface IDataStreamListener
 public sealed class DataStreamChannel : AbstractHapChannel
 	{
 	// pyatv/protocols/airplay/channels.py (DATA_HEADER_PADDING) — line 26 as of pyatv 0.18.0
-	private const int DataHeaderPadding = 0x00000000;
+	private const int DATA_HEADER_PADDING = 0x00000000;
 
 	// pyatv/protocols/airplay/channels.py (DataHeader) — line 28-30 as of pyatv 0.18.0: big-endian
 	// uint32 size, 12-byte message_type, 4-byte command, uint64 seqno, uint32 padding.
-	private const int HeaderLength = 4 + 12 + 4 + 8 + 4;
+	private const int HEADER_LENGTH = 4 + 12 + 4 + 8 + 4;
 
 	private readonly Random _random = new ();
 	private ulong _sendSeqNo;
@@ -56,29 +56,35 @@ public sealed class DataStreamChannel : AbstractHapChannel
 
 	/// <summary>Gets or sets the listener notified of incoming protobuf messages and connection loss.</summary>
 	/// <value>The listener notified of incoming protobuf messages and connection loss.</value>
-	public IDataStreamListener? Listener { get; set; }
+	public IDataStreamListener? Listener
+		{
+		get;
+		set;
+		}
 
 	/// <summary>Serialize a protobuf message and send it to the receiver.</summary>
 	/// <param name="message">The message to send.</param>
 	// pyatv/protocols/airplay/channels.py (DataStreamChannel.send_protobuf) — line 266-279 as of pyatv 0.18.0
-	public void SendProtobuf (ProtocolMessage message)
+	public void SendProtobuf (ProtocolMessage message) => SendProtobufAsync (message).GetAwaiter ().GetResult ();
+
+	internal System.Threading.Tasks.Task SendProtobufAsync (ProtocolMessage message)
 		{
 		byte[] payload = EncodePayload (EncodeProtobufs ([message]));
 		byte[] frame = EncodeMessage (
 			messageType: PadTo (System.Text.Encoding.ASCII.GetBytes ("sync"), 12),
 			command: PadTo (System.Text.Encoding.ASCII.GetBytes ("comm"), 4),
 			seqno: _sendSeqNo,
-			padding: DataHeaderPadding,
+			padding: DATA_HEADER_PADDING,
 			payload: payload);
-		Send (frame);
+		return SendAsync (frame);
 		}
 
 	// pyatv/protocols/airplay/channels.py (BaseDataStreamChannel.encode_message) — line 137-149 as of pyatv 0.18.0
 	private static byte[] EncodeMessage (byte[] messageType, byte[] command, ulong seqno, int padding, byte[] payload)
 		{
-		var header = new byte[HeaderLength];
+		var header = new byte[HEADER_LENGTH];
 		int offset = 0;
-		WriteUInt32BigEndian (header, ref offset, (uint)(HeaderLength + payload.Length));
+		WriteUInt32BigEndian (header, ref offset, (uint)(HEADER_LENGTH + payload.Length));
 		Array.Copy (messageType, 0, header, offset, 12);
 		offset += 12;
 		Array.Copy (command, 0, header, offset, 4);
@@ -99,7 +105,7 @@ public sealed class DataStreamChannel : AbstractHapChannel
 		{
 		byte[] messageType = new byte[12];
 		System.Text.Encoding.ASCII.GetBytes ("rply").CopyTo (messageType, 0);
-		return EncodeMessage (messageType, new byte[4], seqno, DataHeaderPadding, []);
+		return EncodeMessage (messageType, new byte[4], seqno, DATA_HEADER_PADDING, []);
 		}
 
 	// pyatv/protocols/airplay/channels.py (BaseDataStreamChannel.encode_payload) — line 151-153 as of pyatv 0.18.0
@@ -180,7 +186,7 @@ public sealed class DataStreamChannel : AbstractHapChannel
 		consumed = [];
 		rest = data;
 
-		if (data.Length < HeaderLength)
+		if (data.Length < HEADER_LENGTH)
 			{
 			return false;
 			}
@@ -198,7 +204,7 @@ public sealed class DataStreamChannel : AbstractHapChannel
 			return false;
 			}
 
-		payload = Slice (data, HeaderLength, (int)size - HeaderLength);
+		payload = Slice (data, HEADER_LENGTH, (int)size - HEADER_LENGTH);
 		consumed = Slice (data, 0, (int)size);
 		rest = Slice (data, (int)size, data.Length - (int)size);
 		return true;
@@ -208,7 +214,7 @@ public sealed class DataStreamChannel : AbstractHapChannel
 	// pyatv/protocols/airplay/channels.py (DataStreamChannel.handle_received) — line 240-250 as of pyatv 0.18.0
 	protected override void HandleReceived ()
 		{
-		while (Buffer.Count >= HeaderLength)
+		while (Buffer.Count >= HEADER_LENGTH)
 			{
 			byte[] bufferArray = [.. Buffer];
 			if (!TryDecodeMessage (bufferArray, out byte[] messageType, out ulong seqno, out byte[]? payload, out byte[] consumed, out byte[] rest))

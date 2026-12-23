@@ -23,13 +23,11 @@ public abstract class AbstractHapChannel : IDisposable
 	{
 	private readonly HapSession _session = new ();
 
-	// pyatv's asyncio transport serializes all writes onto a single event loop; this port has
-	// no such guarantee since Send() is called both from the background read thread (replying to
-	// "sync" frames) and from the async protocol send path. Without this lock, two concurrent
-	// Send() calls can race on HapSession's outgoing nonce counter, encrypting two different
-	// payloads with the same nonce — which breaks ChaCha20-Poly1305 and gets the connection
-	// silently dropped by the device.
-	private readonly object _sendLock = new ();
+	// One writer owns both encryption and transmission. Protocol replies and app
+	// sends share this queue, including while a preceding socket write is pending.
+	private readonly System.Collections.Concurrent.ConcurrentQueue<(byte[] Data, TaskCompletionSource<bool> Done)> _writes = new ();
+	private int _writing;
+	private Exception? _writeError;
 	private TcpClient? _client;
 	private NetworkStream? _stream;
 	private Thread? _readThread;
@@ -44,7 +42,10 @@ public abstract class AbstractHapChannel : IDisposable
 	/// <summary>Gets the accumulated, decrypted-but-not-yet-consumed receive buffer.</summary>
 	/// <remarks>Subclasses drain this in <see cref="HandleReceived"/> as complete messages become available.</remarks>
 	/// <value>The accumulated, decrypted-but-not-yet-consumed receive buffer.</value>
-	protected System.Collections.Generic.List<byte> Buffer { get; } = [];
+	protected System.Collections.Generic.List<byte> Buffer
+		{
+		get;
+		} = [];
 
 	/// <summary>Connect to the remote endpoint and start the background read loop.</summary>
 	/// <param name="address">The remote address.</param>
@@ -80,17 +81,77 @@ public abstract class AbstractHapChannel : IDisposable
 	/// <summary>Send raw (pre-encryption) data to the remote device.</summary>
 	/// <param name="data">The plaintext to encrypt and send.</param>
 	// pyatv/auth/hap_channel.py (send) — line 65-70 as of pyatv 0.18.0
-	protected internal void Send (byte[] data)
+	protected internal void Send (byte[] data) => SendAsync (data).GetAwaiter ().GetResult ();
+
+	internal Task SendAsync (byte[] data)
 		{
 		if (_stream is null)
 			{
 			throw new InvalidOperationException ("not connected");
 			}
 
-		lock (_sendLock)
+		var done = new TaskCompletionSource<bool> (TaskCreationOptions.RunContinuationsAsynchronously);
+		_writes.Enqueue ((data, done));
+		if (Interlocked.CompareExchange (ref _writing, 1, 0) == 0)
 			{
-			byte[] encrypted = _session.Encrypt (data);
-			_stream.Write (encrypted, 0, encrypted.Length);
+			_ = WritePendingAsync ();
+			}
+
+		return done.Task;
+		}
+
+	private async Task WritePendingAsync ()
+		{
+		while (true)
+			{
+			while (_writes.TryDequeue (out var write))
+				{
+				if (_writeError != null)
+					{
+					_ = write.Done.TrySetException (_writeError);
+					continue;
+					}
+
+				try
+					{
+#if NET8_0_OR_GREATER
+					ObjectDisposedException.ThrowIf (_disposed, this);
+#else
+					if (_disposed)
+						{
+						throw new ObjectDisposedException (GetType ().Name);
+						}
+#endif
+
+					byte[] encrypted = _session.Encrypt (write.Data);
+#if NET8_0_OR_GREATER
+					await _stream!.WriteAsync (encrypted.AsMemory ()).ConfigureAwait (false);
+#else
+					await _stream!.WriteAsync (encrypted, 0, encrypted.Length).ConfigureAwait (false);
+#endif
+					_ = write.Done.TrySetResult (true);
+					}
+				catch (Exception error)
+					{
+					// A partial write cannot be retried on this stream.
+					_writeError = error;
+					_ = write.Done.TrySetException (error);
+					try
+						{
+						_client?.Close ();
+						}
+					catch (Exception)
+						{
+						// The terminal write error takes precedence.
+						}
+					}
+				}
+
+			_ = Interlocked.Exchange (ref _writing, 0);
+			if (_writes.IsEmpty || Interlocked.CompareExchange (ref _writing, 1, 0) != 0)
+				{
+				return;
+				}
 			}
 		}
 

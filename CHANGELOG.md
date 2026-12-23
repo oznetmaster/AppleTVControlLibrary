@@ -4,9 +4,12 @@ All notable changes to this project are documented in this file.
 
 This changelog records shipped features, fixes, compatibility and runtime dependency changes. See [development and validation history](DEVELOPMENT-HISTORY.md) for tests, CI, build tooling and work not yet released.
 
-## Unreleased
+## [2.2.9](https://github.com/oznetmaster/AppleTVControlLibrary/releases/tag/v2.2.9) — 2026-12-23
 
-- Future binary library releases include separate portable-PDB symbol packages on GitHub and NuGet, verified against the matching Release DLLs for each framework.
+- Record the first terminal Companion fault once and notify subscribers outside the receive lock.
+- Queue asynchronous AirPlay MRP writes in encryption and wire order, and fail pending writes after a terminal socket error.
+- Update System.Text.Json to 10.0.16 in the desktop companion applications and credential-file tests.
+- Include separate portable-PDB symbol packages for the binary library packages.
 
 ## [2.2.8](https://github.com/oznetmaster/AppleTVControlLibrary/releases/tag/v2.2.8) — 2026-11-10
 

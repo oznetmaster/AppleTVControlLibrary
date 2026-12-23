@@ -139,53 +139,35 @@ public class CompanionConnection
 		return frame;
 		}
 
-	private bool _isFaulted;
-	private readonly object _faultLock = new ();
+	private sealed class Failure (Exception? cause)
+		{
+		internal Exception? Cause
+			{
+			get;
+			} = cause;
+		}
+
+	private Failure? _failure;
 
 	/// <summary>Gets a value indicating whether this connection has been faulted.</summary>
-	/// <value>A value indicating whether this connection has been faulted.</value>
-	public bool IsFaulted
-		{
-		get
-			{
-			lock (_faultLock)
-				{
-				return _isFaulted;
-				}
-			}
-		}
+	/// <value><see langword="true"/> if the connection has been faulted.</value>
+	public bool IsFaulted => Volatile.Read (ref _failure) != null;
 
-	/// <summary>Gets the exception that caused the connection to be faulted, if any.</summary>
-	/// <value>The exception that caused the connection to be faulted, if any.</value>
-	public Exception? FaultException
-		{
-		get
-			{
-			lock (_faultLock)
-				{
-				return field;
-				}
-			}
+	/// <summary>Gets the first failure, which can be null for an explicit close.</summary>
+	/// <value>The first failure, or <see langword="null"/> if none was supplied.</value>
+	public Exception? FaultException => Volatile.Read (ref _failure)?.Cause;
 
-		private set;
-		}
+	private bool MarkFaulted (Exception? exception) =>
+		Interlocked.CompareExchange (ref _failure, new Failure (exception), null) == null;
 
 	/// <summary>Faults the connection, preventing any further frames from being processed or sent.</summary>
 	/// <param name="exception">The exception that caused the fault, if any.</param>
 	public void Fault (Exception? exception = null)
 		{
-		lock (_faultLock)
+		if (MarkFaulted (exception))
 			{
-			if (_isFaulted)
-				{
-				return;
-				}
-
-			_isFaulted = true;
-			FaultException = exception;
+			Faulted?.Invoke (this, exception);
 			}
-
-		Faulted?.Invoke (this, exception);
 		}
 
 	/// <summary>Feed newly received bytes into the reassembly buffer, raising <see cref="FrameReceived"/>
@@ -199,6 +181,7 @@ public class CompanionConnection
 			return;
 			}
 
+		Exception? failure = null;
 		var receivedFrames = new List<(FrameType FrameType, byte[] Payload)> ();
 		lock (_receiveLock)
 			{
@@ -251,12 +234,23 @@ public class CompanionConnection
 					}
 				catch (Exception ex)
 					{
-					// pyatv/protocols/companion/connection.py (logged and swallowed;
-					// a malformed/undecryptable frame must not tear down the reassembly loop) — line 152-153 as of pyatv 0.18.0
+					// An undecryptable frame makes this encrypted stream unusable.
 					System.Diagnostics.Debug.WriteLine ($"[CompanionConnection] Failed to process frame (type={header[0]}, payloadSize={payloadSize}): {ex}");
-					Fault (ex);
+					if (MarkFaulted (ex))
+						{
+						failure = ex;
+						}
+
+					break;
 					}
 				}
+			}
+
+		// The connection is already terminal. A subscriber can now safely re-enter.
+		if (failure != null)
+			{
+			Faulted?.Invoke (this, failure);
+			return;
 			}
 
 		foreach ((FrameType FrameType, byte[] Payload) frame in receivedFrames)

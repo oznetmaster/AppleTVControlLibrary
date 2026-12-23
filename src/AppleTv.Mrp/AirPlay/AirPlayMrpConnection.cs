@@ -28,7 +28,11 @@ public sealed class AirPlayMrpConnection (Ap2Session session) : IMrpFrameConnect
 
 	/// <summary>Gets or sets the listener for received MRP messages and connection events.</summary>
 	/// <value>The connection listener, or <see langword="null"/> if none is assigned.</value>
-	public IMrpConnectionListener? Listener { get; set; }
+	public IMrpConnectionListener? Listener
+		{
+		get;
+		set;
+		}
 
 	/// <summary>Raised when the underlying AirPlay data channel is dropped.</summary>
 	// pyatv/protocols/airplay/mrp_connection.py (device_listener / connection_lost) — line 20-31 as of pyatv 0.18.0
@@ -60,19 +64,7 @@ public sealed class AirPlayMrpConnection (Ap2Session session) : IMrpFrameConnect
 			}
 
 		ProtocolMessage message = ProtocolMessage.Parser.WithExtensionRegistry (MrpExtensions.Registry).ParseFrom (frame);
-		Send (message);
-		return Task.CompletedTask;
-		}
-
-	// pyatv/protocols/airplay/mrp_connection.py (send) — line 55-59 as of pyatv 0.18.0
-	private void Send (ProtocolMessage message)
-		{
-		if (_dataChannel is null)
-			{
-			throw new InvalidOperationException ("not connected");
-			}
-
-		_dataChannel.SendProtobuf (message);
+		return _dataChannel.SendProtobufAsync (message);
 		}
 
 	/// <summary>Accepts encryption keys without changing the already encrypted AirPlay data channel.</summary>

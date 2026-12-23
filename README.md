@@ -345,11 +345,13 @@ Test package **1.1.0** uses **NUnit 5.0.0**. It is independent of the product ve
 
 Validated on 1 October 2026: 237 offline cases passed in each of two runs from the packaged assembly on Windows. All suite identities were checked against source discovery. Live/manual tests and execution on the processor were not repeated during this migration; earlier hardware results do not certify this new package.
 
-## Changes in 2.2.8
+## Changes in 2.2.9
 
-Companion disposal faults pending exchanges immediately and defers gate cleanup until admitted sends and authentication exchanges exit. DisposeAsync shares one completion task and waits for that drain; caller-owned transport timeouts remain the responsibility of the application. MRP rejects cancellation before submitting a frame and reports cancelled response waits as cancellation rather than protocol timeouts. Cancellation after submission does not prove that a command was undone. Pairing storage remains application-owned.
+Companion records a terminal connection fault once and notifies subscribers outside the receive lock. AirPlay MRP sends share a single asynchronous writer so encryption nonces and wire order stay consistent even when application sends overlap protocol replies. Pending sends fail after a terminal socket error.
 
-Release packaging and publication use the [shared publication component](https://github.com/oznetmaster/BuildAutomation/tree/5d8006f140a59c8d1dd92ab70723fe8338650bd2/ReleasePublishing). Set `RELEASE_VERSION=2.2.8` and run `./build/Invoke.ps1 -Task release-assets` for local preparation; it publishes nothing. GitHub publication reuses retained, hash-verified artifacts and the repository's existing NuGet trust identity.
+Desktop sample applications and credential-file tests now use System.Text.Json 10.0.16. See the [release notes](release-notes/v2.2.9.md) for additional details and validation.
+
+Release packaging and publication use the [shared publication component](https://github.com/oznetmaster/BuildAutomation/tree/dd6056146da4424c996c0c3a0f98651e16209098/ReleasePublishing). Set `RELEASE_VERSION=2.2.9` and run `./build/Invoke.ps1 -Task release-assets` for local preparation. GitHub publication reuses retained, hash-verified artifacts and the repository's existing NuGet trust identity.
 
 ## Debugging NuGet packages
 

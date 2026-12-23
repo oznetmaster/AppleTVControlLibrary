@@ -1,7 +1,11 @@
 // Copyright (c) 2026 Neil Colvin. Licensed under the MIT License.
 // See LICENSE file in the repository root for full license text.
 
+using System;
+using System.Reflection;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 using AppleTvControlLibrary.Connection;
 using AppleTvControlLibrary.Crypto;
@@ -22,8 +26,40 @@ namespace AppleTV.Companion.Tests.Connection;
 [FixtureLifeCycle (LifeCycle.InstancePerTestCase)]
 public class CompanionConnectionTests
 	{
-	private static readonly byte[] FakeOutKey = Encoding.ASCII.GetBytes (new string ('o', 32));
-	private static readonly byte[] FakeInKey = Encoding.ASCII.GetBytes (new string ('i', 32));
+	private static readonly byte[] _fakeOutKey = Encoding.ASCII.GetBytes (new string ('o', 32));
+	private static readonly byte[] _fakeInKey = Encoding.ASCII.GetBytes (new string ('i', 32));
+
+	[Test]
+	public void FaultHasOneOwnerAndCanBeReentered ()
+		{
+		var connection = new CompanionConnection ();
+		int calls = 0;
+		Exception? recorded = null;
+		connection.Faulted += (sender, error) =>
+			{
+				_ = Interlocked.Increment (ref calls);
+				recorded = error;
+				connection.Fault ();
+			};
+
+		_ = Parallel.For (0, 32, index => connection.Fault (new InvalidOperationException (index.ToString (System.Globalization.CultureInfo.InvariantCulture))));
+		Assert.That (connection.IsFaulted, Is.True);
+		Assert.That (calls, Is.EqualTo (1));
+		Assert.That (connection.FaultException, Is.SameAs (recorded));
+		}
+
+	[Test]
+	public void ReceiveFailureIsPublishedOutsideReceiveLock ()
+		{
+		var receiver = new CompanionConnection ();
+		receiver.EnableEncryption (_fakeInKey, _fakeOutKey);
+		var gate = typeof (CompanionConnection).GetField ("_receiveLock", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue (receiver)!;
+		bool? held = null;
+		receiver.Faulted += (_, _) => held = Monitor.IsEntered (gate);
+		receiver.ReceiveData ([(byte)FrameType.E_OPACK, 0, 0, 1, 0]);
+		Assert.That (receiver.IsFaulted, Is.True);
+		Assert.That (held, Is.False);
+		}
 
 	// pyatv/protocols/companion/connection.py (1 byte type + 3 byte big-endian length) — line 106 as of pyatv 0.18.0
 	[Test]
@@ -47,7 +83,7 @@ public class CompanionConnectionTests
 	public void BuildFrameEncryptedHeaderIncludesAuthTag ()
 		{
 		var connection = new CompanionConnection ();
-		connection.EnableEncryption (FakeOutKey, FakeInKey);
+		connection.EnableEncryption (_fakeOutKey, _fakeInKey);
 		var data = Encoding.ASCII.GetBytes ("hello");
 
 		var frame = connection.BuildFrame (FrameType.E_OPACK, data);
@@ -65,7 +101,7 @@ public class CompanionConnectionTests
 	public void BuildFrameZeroLengthPayloadNeverEncrypted ()
 		{
 		var connection = new CompanionConnection ();
-		connection.EnableEncryption (FakeOutKey, FakeInKey);
+		connection.EnableEncryption (_fakeOutKey, _fakeInKey);
 
 		var frame = connection.BuildFrame (FrameType.NoOp, System.Array.Empty<byte> ());
 
@@ -108,10 +144,10 @@ public class CompanionConnectionTests
 	public void FramingRoundTripsEncrypted ()
 		{
 		var sender = new CompanionConnection ();
-		sender.EnableEncryption (outputKey: FakeOutKey, inputKey: FakeInKey);
+		sender.EnableEncryption (outputKey: _fakeOutKey, inputKey: _fakeInKey);
 
 		var receiver = new CompanionConnection ();
-		receiver.EnableEncryption (outputKey: FakeInKey, inputKey: FakeOutKey);
+		receiver.EnableEncryption (outputKey: _fakeInKey, inputKey: _fakeOutKey);
 
 		var data = Encoding.UTF8.GetBytes ("encrypted payload");
 		var frame = sender.BuildFrame (FrameType.E_OPACK, data);
@@ -164,10 +200,10 @@ public class CompanionConnectionTests
 	public void EncryptedFramingIncrementsNonceAcrossMultipleFrames ()
 		{
 		var sender = new CompanionConnection ();
-		sender.EnableEncryption (outputKey: FakeOutKey, inputKey: FakeInKey);
+		sender.EnableEncryption (outputKey: _fakeOutKey, inputKey: _fakeInKey);
 
 		var receiver = new CompanionConnection ();
-		receiver.EnableEncryption (outputKey: FakeInKey, inputKey: FakeOutKey);
+		receiver.EnableEncryption (outputKey: _fakeInKey, inputKey: _fakeOutKey);
 
 		var receivedPayloads = new System.Collections.Generic.List<byte[]> ();
 		receiver.FrameReceived += (_, _, payload) => receivedPayloads.Add (payload);

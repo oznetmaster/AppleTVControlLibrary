@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "version": "2.2.9",
+  "completedUtc": "2026-12-23T04:41:34.899142+00:00",
+  "sourceBaseCommit": "3bcf0d85437f9155aa4a24ac4a7ae4a846da3374",
+  "sourceFileHashEncoding": "UTF-8 without BOM, LF line endings",
+  "handoffPatchSha256": "1922B6BE5BAE62242588644F27F3FEA7A15FEFCA3B1EBBD8742C09769B51D17A",
+  "validatedSourceFiles": [
+    {
+      "path": "src/AppleTV.Companion/Connection/CompanionConnection.cs",
+      "sha256": "69A7211779D08D6E2A003898D8E0942B787A0D18E24DC7F7DAF195A9A6C22AD5"
+    },
+    {
+      "path": "src/AppleTv.Mrp/AirPlay/AirPlayMrpConnection.cs",
+      "sha256": "F5272CD96EDAA6336798BB4726A1218D41B180FB92364EA613DF95B5A8B41CD2"
+    },
+    {
+      "path": "src/AppleTv.Mrp/AirPlay/Channels/AbstractHapChannel.cs",
+      "sha256": "74087FD7C9919F27131121B4FF4FF3412C981DE17CA8CAF4D2F332D85CCCAB80"
+    },
+    {
+      "path": "src/AppleTv.Mrp/AirPlay/Channels/DataStreamChannel.cs",
+      "sha256": "1CC6453F66FD96749F1067CD30E2FB0BA65482D9326447C813D4D5A60ADD57D1"
+    },
+    {
+      "path": "tests/AppleTV.Companion.Tests/Connection/CompanionConnectionTests.cs",
+      "sha256": "B5051F8E438C1ED2B5FBDF90C9C8B6B23F47C71A970AE997A04DB65DCE110126"
+    },
+    {
+      "path": "tests/AppleTv.Mrp.Tests/AirPlay/HapChannelWriteTests.cs",
+      "sha256": "38AF8C0349047439D69A477B4ABEBF61871E0A9CECD24074AE18A937C273C911"
+    },
+    {
+      "path": "src/AppleTv.Remote.Wpf/AppleTv.Remote.Wpf.csproj",
+      "sha256": "D7B03E276ECA73A31EF8620A765793207AA07C0FB8672CF0620CA8B0276CBB0B"
+    },
+    {
+      "path": "src/AppleTv.Remote.Mrp.Wpf/AppleTv.Remote.Mrp.Wpf.csproj",
+      "sha256": "18EB12EC5818FF049F93D1AE408E0788B81E3BCB1CE5999D225BF77294A8DE33"
+    },
+    {
+      "path": "tests/AppleTV.Companion.Tests/AppleTV.Companion.Tests.csproj",
+      "sha256": "51D9424A54DCFC9F9D41E88B0B9D5DD62FF0F12FB6FC767A9499CAF2DB3DCF71"
+    }
+  ],
+  "workstation": [
+    {
+      "suite": "Companion",
+      "configuration": "Debug",
+      "framework": "net10.0",
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "5EB926A8DA164FF685D557CA23E67EFBAD7B488575A67DA416EDB2DD0299FB10"
+    },
+    {
+      "suite": "Companion",
+      "configuration": "Debug",
+      "framework": "net472",
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "BBCFD974CCBAB9882037141BB007EB6BB7C5929292CFC2451006118E75B4E7A6"
+    },
+    {
+      "suite": "Companion",
+      "configuration": "Release",
+      "framework": "net10.0",
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "B12C65F1F48A240C6C5FB358A051E92F718D043FE2F4DF235FE1F60485E7A7C8"
+    },
+    {
+      "suite": "Companion",
+      "configuration": "Release",
+      "framework": "net472",
+      "passed": 116,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "852DB461FEC14145649B045DEEAA7FCBE826C6C570FB3C9EC58F9D0842A13ECF"
+    },
+    {
+      "suite": "Hap",
+      "configuration": "Debug",
+      "framework": "net10.0",
+      "passed": 56,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "E0FBBEE56875470517B23F5E0FB5A24F63145D816963CF9C87CDD42F859DC3F3"
+    },
+    {
+      "suite": "Hap",
+      "configuration": "Debug",
+      "framework": "net472",
+      "passed": 56,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "89F111210197F026BCAA20678AA676FB1D8BF6114239B5AA79D3D00B00DB51D1"
+    },
+    {
+      "suite": "Hap",
+      "configuration": "Release",
+      "framework": "net10.0",
+      "passed": 56,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "E7674303C19C6361B1DA82385A3F07511C88083AFBFBFBD8BFD2A9AD76444502"
+    },
+    {
+      "suite": "Hap",
+      "configuration": "Release",
+      "framework": "net472",
+      "passed": 56,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "0227555E1C62D94F80A925CEF7932D68626256482073968E6E5E317D4660F664"
+    },
+    {
+      "suite": "Mrp",
+      "configuration": "Debug",
+      "framework": "net10.0",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "9038478201E474D785E2A790750848F05D37548ED5A93B984695C9060920EFD2"
+    },
+    {
+      "suite": "Mrp",
+      "configuration": "Debug",
+      "framework": "net472",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "1EF5194B373AE584D39C9EF58FC2EF8DDD2F7B261C3D37C3395A65CEB442D67A"
+    },
+    {
+      "suite": "Mrp",
+      "configuration": "Release",
+      "framework": "net10.0",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "5551C0DC5A6C8394433162719A88A294B2C1F351A7AAEA511CD97CFDDCCD817B"
+    },
+    {
+      "suite": "Mrp",
+      "configuration": "Release",
+      "framework": "net472",
+      "passed": 88,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "6CC273EBF908CBC05AA69DB7D2B9446DE00617A49BB097D963BCCF5FDF9E228F"
+    }
+  ],
+  "integration": {
+    "scope": "Originating local-source build used the supplied Companion and MRP patch in a live integration. Two MRP connections, control readiness, navigation dispatch and source selection returning to Apple TV were reported. No visual confirmation.",
+    "separateProcessorSuiteRepeated": false,
+    "additionalHardwareWork": false,
+    "postHandoffChanges": "XML documentation, final newline normalization, an offline encrypted loopback test, desktop/test System.Text.Json pin and release metadata. No protocol behavior change from the supplied patch."
+  },
+  "desktopSystemTextJson": "10.0.16"
+}

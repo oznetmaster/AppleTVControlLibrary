@@ -8,7 +8,7 @@ The same NUnit fixtures run on .NET Framework 4.7.2 and .NET 10. Install the .NE
 | NUnit3TestAdapter | 6.3.0 | Test Explorer and VSTest discovery/execution |
 | Microsoft.NET.Test.Sdk | 18.10.1 | Desktop test host |
 | NUnit.Analyzers | 4.15.0 | Compile-time NUnit checks |
-| System.Text.Json | 10.0.12 | Desktop sample credential-file compatibility tests |
+| System.Text.Json | 10.0.16 | Desktop sample credential-file compatibility tests |
 
 From the repository root:
 
@@ -29,7 +29,7 @@ These cases use real multicast/unicast sockets and a simulated mDNS responder; t
 
 ## Dependency decisions
 
-The 2.2.6 runtime update uses stable Google.Protobuf 3.36.2, Grpc.Tools 2.84.0 and Microsoft compatibility packages 10.0.12. Desktop samples use System.Text.Json 10.0.12. No preview packages are selected.
+The 2.2.6 runtime update uses stable Google.Protobuf 3.36.2, Grpc.Tools 2.84.0 and Microsoft compatibility packages 10.0.12. Desktop samples and credential-file tests use System.Text.Json 10.0.16. No preview packages are selected.
 
 Keep plist-cil 2.2.0: 2.3.1 only provides .NET 5–9 assets and restore rejects it for net472 (NU1202). Both supported targets retain the same compatible plist implementation. BouncyCastle.Cryptography 2.7.0, System.Memory 4.6.3 and Hafner.Compatibility.MetaPackage 1.9.0 remain current direct dependencies. Transitive test-host and compatibility assemblies follow their parent package versions; they are not independently overridden merely because NuGet lists a newer major version.
 
